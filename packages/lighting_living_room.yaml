@@ -49,7 +49,39 @@ automation:
         value_template: "{{ value_json.action | default('') }}"
         payload: toggle_l2
         id: front
+      - trigger: mqtt
+        topic: zigbee2mqtt/Living Room Passage Switch
+        value_template: "{{ value_json.action | default('') }}"
+        payload: double_click_l1
+        id: rear_daylight
+      - trigger: mqtt
+        topic: zigbee2mqtt/Living Room Passage Switch
+        value_template: "{{ value_json.action | default('') }}"
+        payload: double_click_l2
+        id: front_daylight
+      - trigger: mqtt
+        topic: zigbee2mqtt/Living Room Hallway Switch
+        value_template: "{{ value_json.action | default('') }}"
+        payload: double_click_l1
+        id: rear_daylight
+      - trigger: mqtt
+        topic: zigbee2mqtt/Living Room Hallway Switch
+        value_template: "{{ value_json.action | default('') }}"
+        payload: double_click_l2
+        id: front_daylight
+      - trigger: mqtt
+        topic: zigbee2mqtt/Living Room Garden Switch
+        value_template: "{{ value_json.action | default('') }}"
+        payload: double_click_l1
+        id: rear_daylight
+      - trigger: mqtt
+        topic: zigbee2mqtt/Living Room Garden Switch
+        value_template: "{{ value_json.action | default('') }}"
+        payload: double_click_l2
+        id: front_daylight
     actions:
+      - variables:
+          zone: "{{ trigger.id.split('_')[0] }}"
       - if: "{{ is_state('script.living_room_magic_round', 'on') }}"
         then:
           - action: script.living_room_magic_cancel
@@ -57,10 +89,11 @@ automation:
         then:
           - action: input_boolean.turn_on
             target:
-              entity_id: "{{ 'input_boolean.cinema_override_' ~ trigger.id }}"
-      - action: light.toggle
-        target:
-          entity_id: "{{ 'light.living_room_front' if trigger.id == 'front' else 'light.living_room_rear' }}"
+              entity_id: "{{ 'input_boolean.cinema_override_' ~ zone }}"
+      - action: script.lighting_wall_switch
+        data:
+          zone: "{{ 'living_room_' ~ zone }}"
+          daylight: "{{ trigger.id.endswith('_daylight') }}"
     mode: queued
     max: 10
 
@@ -72,10 +105,17 @@ automation:
         topic: zigbee2mqtt/Kitchen Table Switch
         value_template: "{{ value_json.action | default('') }}"
         payload: toggle
+        id: toggle
+      - trigger: mqtt
+        topic: zigbee2mqtt/Kitchen Table Switch
+        value_template: "{{ value_json.action | default('') }}"
+        payload: double_click
+        id: daylight
     actions:
-      - action: light.toggle
-        target:
-          entity_id: light.kitchen_table_light
+      - action: script.lighting_wall_switch
+        data:
+          zone: kitchen_table
+          daylight: "{{ trigger.id == 'daylight' }}"
     mode: queued
     max: 10
 
@@ -88,10 +128,17 @@ automation:
         topic: zigbee2mqtt/Kitchen Counter Switch
         value_template: "{{ value_json.action | default('') }}"
         payload: toggle
+        id: toggle
+      - trigger: mqtt
+        topic: zigbee2mqtt/Kitchen Counter Switch
+        value_template: "{{ value_json.action | default('') }}"
+        payload: double_click
+        id: daylight
     actions:
-      - action: light.toggle
-        target:
-          entity_id: light.kitchen_counter_light
+      - action: script.lighting_wall_switch
+        data:
+          zone: kitchen_counter
+          daylight: "{{ trigger.id == 'daylight' }}"
     mode: queued
     max: 10
 

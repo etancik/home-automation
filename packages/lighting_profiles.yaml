@@ -47,6 +47,33 @@ input_boolean:
     icon: mdi:hand-back-right
 
 script:
+  lighting_wall_switch:
+    alias: Lighting - wall switch
+    mode: parallel
+    sequence:
+      - condition: template
+        value_template: "{{ zone | default('') in ['living_room_front', 'living_room_rear', 'kitchen_table', 'kitchen_counter'] }}"
+      - variables:
+          light_entity: "{{ 'light.' ~ zone ~ ('_light' if zone.startswith('kitchen_') else '') }}"
+      - if: "{{ daylight | default(false) }}"
+        then:
+          - condition: template
+            value_template: "{{ has_value(light_entity) }}"
+          # Set manual mode before turning on so the time profile cannot take over.
+          - action: input_boolean.turn_on
+            target:
+              entity_id: "{{ 'input_boolean.lighting_manual_' ~ zone }}"
+          - action: light.turn_on
+            target:
+              entity_id: "{{ light_entity }}"
+            data:
+              brightness_pct: 100
+              color_temp_kelvin: 4000
+        else:
+          - action: light.toggle
+            target:
+              entity_id: "{{ light_entity }}"
+
   lighting_turn_on_with_time_profile:
     alias: Lighting - turn on with time profile
     mode: queued
