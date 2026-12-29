@@ -18,6 +18,7 @@ files again from another configuration section.
 | `lighting_living_room.yaml` | Front/rear Hue groups; three detached switches, top Rear / bottom Front |
 | `lighting_profiles.yaml` | Day/evening Hue profiles and per-zone manual override |
 | `shading_v1.yaml` | Disabled-by-default sunset, night-window and morning shutter logic |
+| `shading_reliability.yaml` | Stop at the travel limits and record Zigbee pairing events for the five roller shutters |
 | `garage.yaml` | Garage cover and position feedback |
 | `goe_charger.yaml` | Charger/controller customizations and energy dashboard sensors |
 | `ev_dynamic_load_balancing.yaml` | Existing EV load-balancing configuration |

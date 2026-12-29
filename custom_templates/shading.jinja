@@ -1,0 +1,7 @@
+{% macro shutter_end_stop_needed(room) -%}
+  {% set cover = 'cover.' ~ room ~ '_roller_shutter' %}
+  {% set moving = states('sensor.' ~ room ~ '_roller_shutter_moving') %}
+  {% set position = state_attr(cover, 'current_position') %}
+  {{ (position == 100 and moving == 'forward' and is_state(cover, 'open'))
+     or (position == 0 and moving == 'reverse' and is_state(cover, 'closed')) }}
+{%- endmacro %}
