@@ -60,12 +60,12 @@ automation:
       - trigger: mqtt
         topic: zigbee2mqtt/bridge/event
     variables:
-      shutter_ieees:
-        - "0x04e3e5fffea33313"
-        - "0x180df9fffe85feb7"
-        - "0x20a716fffe41b6fb"
-        - "0x20a716fffe41d34e"
-        - "0x20a716fffe3ffa73"
+      shutter_entities:
+        "0x04e3e5fffea33313": cover.bedroom_roller_shutter
+        "0x180df9fffe85feb7": cover.kids_room_roller_shutter
+        "0x20a716fffe41b6fb": cover.kitchen_roller_shutter
+        "0x20a716fffe41d34e": cover.living_room_roller_shutter
+        "0x20a716fffe3ffa73": cover.workshop_roller_shutter
       packet: >-
         {{ trigger.payload_json
            if trigger is defined and trigger.payload_json is mapping else {} }}
@@ -76,14 +76,19 @@ automation:
     conditions:
       - condition: template
         value_template: >-
-          {{ ieee in shutter_ieees and
+          {{ ieee in shutter_entities and
              (event_type in ['device_leave', 'device_joined'] or
               (event_type == 'device_interview' and interview_status in ['failed', 'successful'])) }}
     actions:
       - variables:
           kind: "{{ interview_status if event_type == 'device_interview' else event_type }}"
           at: "{{ now().isoformat() }}"
-          device_name: "{{ details.get('friendly_name') or ieee }}"
+          device_name: >-
+            {% set reported = (details.get('friendly_name') or '') | trim %}
+            {% set cover = shutter_entities[ieee] %}
+            {{ reported if reported and reported | lower != ieee else
+               state_attr(cover, 'friendly_name') or
+               cover.split('.')[1] | replace('_', ' ') | title }}
           message: >-
             {{ {'device_leave': 'left the network',
                 'device_joined': 'joined the network',
@@ -104,10 +109,11 @@ automation:
             sequence:
               - action: persistent_notification.create
                 data:
-                  title: "Shutter Zigbee event"
-                  message: >-
-                    {{ device_name }}{% if device_name != ieee %} ({{ ieee }}){% endif %} — {{ message }} at
-                    {{ as_timestamp(at) | timestamp_custom('%d.%m.%Y %H:%M:%S') }}.
+                  title: "{{ device_name }}: {{ message }}"
+                  message: |-
+                    {{ as_timestamp(at) | timestamp_custom('%d.%m.%Y %H:%M:%S') }}
+
+                    IEEE address: `{{ ieee }}`
                   notification_id: "zigbee_shutter_leave_{{ ieee }}"
           - conditions: "{{ kind == 'successful' }}"
             sequence:
