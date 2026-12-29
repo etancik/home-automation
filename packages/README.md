@@ -78,5 +78,8 @@ This split changes organization only, not thresholds, triggers or actions.
 Future shading packages should follow the same pattern; shading is currently a
 design in the repository's `design/` directory and is not loaded by HA.
 
-From the repository root, run `python tests/run.py` to execute the heating tests
-and validate the complete house configuration in isolated HA containers.
+The Home Assistant validation workflow runs on PRs to `ha-config-house`. It runs
+the shutter tests and checks the full house configuration in an isolated Home
+Assistant Core container with fixture values. To run the shutter tests locally,
+install PyYAML and Jinja2 and run `python tests/check_shading.py` from the root of
+this branch.
