@@ -61,11 +61,11 @@ automation:
         topic: zigbee2mqtt/bridge/event
     variables:
       rooms:
-        "0x04e3e5fffea33313": "Ložnice"
-        "0x180df9fffe85feb7": "Dětský pokoj"
-        "0x20a716fffe41b6fb": "Kuchyň"
-        "0x20a716fffe41d34e": "Obývák"
-        "0x20a716fffe3ffa73": "Dílnička"
+        "0x04e3e5fffea33313": "Bedroom"
+        "0x180df9fffe85feb7": "Kids Room"
+        "0x20a716fffe41b6fb": "Kitchen"
+        "0x20a716fffe41d34e": "Living Room"
+        "0x20a716fffe3ffa73": "Workshop"
       packet: >-
         {{ trigger.payload_json
            if trigger is defined and trigger.payload_json is mapping else {} }}
@@ -84,10 +84,10 @@ automation:
           kind: "{{ interview_status if event_type == 'device_interview' else event_type }}"
           at: "{{ now().isoformat() }}"
           message: >-
-            {{ {'device_leave': 'odchod ze sítě',
-                'device_joined': 'připojení k síti',
-                'failed': 'ověření zařízení selhalo',
-                'successful': 'ověření zařízení dokončeno'}[kind] }}
+            {{ {'device_leave': 'left the network',
+                'device_joined': 'joined the network',
+                'failed': 'device interview failed',
+                'successful': 'device interview completed'}[kind] }}
       - event: shading_zigbee_pairing
         event_data:
           at: "{{ at }}"
@@ -103,9 +103,9 @@ automation:
             sequence:
               - action: persistent_notification.create
                 data:
-                  title: "Rolety – událost Zigbee"
+                  title: "Shutter Zigbee event"
                   message: >-
-                    {{ rooms[ieee] }} ({{ ieee }}) · {{ message }} v
+                    {{ rooms[ieee] }} ({{ ieee }}) — {{ message }} at
                     {{ as_timestamp(at) | timestamp_custom('%d.%m.%Y %H:%M:%S') }}.
                   notification_id: "zigbee_shutter_leave_{{ ieee }}"
           - conditions: "{{ kind == 'successful' }}"

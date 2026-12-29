@@ -191,14 +191,14 @@ views:
               rows: "auto"
           -
             type: "markdown"
-            title: "Rolety · Zigbee"
+            title: "Shutters · Zigbee"
             content: |-
               {% set events = state_attr('sensor.shading_zigbee_events', 'events') or [] %}
               {% for event in events[:12] %}
               **{{ as_timestamp(event.at) | timestamp_custom('%d.%m. %H:%M:%S') }}** · {{ event.room }} · {{ event.message }}
 
               {% else %}
-              Zatím žádné události párování. Záznam se plní od nasazení.
+              No pairing events recorded since deployment.
               {% endfor %}
             grid_options:
               columns: 12
