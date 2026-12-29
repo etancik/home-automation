@@ -60,12 +60,12 @@ automation:
       - trigger: mqtt
         topic: zigbee2mqtt/bridge/event
     variables:
-      rooms:
-        "0x04e3e5fffea33313": "Bedroom"
-        "0x180df9fffe85feb7": "Kids Room"
-        "0x20a716fffe41b6fb": "Kitchen"
-        "0x20a716fffe41d34e": "Living Room"
-        "0x20a716fffe3ffa73": "Workshop"
+      shutter_ieees:
+        - "0x04e3e5fffea33313"
+        - "0x180df9fffe85feb7"
+        - "0x20a716fffe41b6fb"
+        - "0x20a716fffe41d34e"
+        - "0x20a716fffe3ffa73"
       packet: >-
         {{ trigger.payload_json
            if trigger is defined and trigger.payload_json is mapping else {} }}
@@ -76,13 +76,14 @@ automation:
     conditions:
       - condition: template
         value_template: >-
-          {{ ieee in rooms and
+          {{ ieee in shutter_ieees and
              (event_type in ['device_leave', 'device_joined'] or
               (event_type == 'device_interview' and interview_status in ['failed', 'successful'])) }}
     actions:
       - variables:
           kind: "{{ interview_status if event_type == 'device_interview' else event_type }}"
           at: "{{ now().isoformat() }}"
+          device_name: "{{ details.get('friendly_name') or ieee }}"
           message: >-
             {{ {'device_leave': 'left the network',
                 'device_joined': 'joined the network',
@@ -92,7 +93,7 @@ automation:
         event_data:
           at: "{{ at }}"
           ieee: "{{ ieee }}"
-          room: "{{ rooms[ieee] }}"
+          device_name: "{{ device_name }}"
           kind: "{{ kind }}"
           message: "{{ message }}"
       - choose:
@@ -105,7 +106,7 @@ automation:
                 data:
                   title: "Shutter Zigbee event"
                   message: >-
-                    {{ rooms[ieee] }} ({{ ieee }}) — {{ message }} at
+                    {{ device_name }}{% if device_name != ieee %} ({{ ieee }}){% endif %} — {{ message }} at
                     {{ as_timestamp(at) | timestamp_custom('%d.%m.%Y %H:%M:%S') }}.
                   notification_id: "zigbee_shutter_leave_{{ ieee }}"
           - conditions: "{{ kind == 'successful' }}"
