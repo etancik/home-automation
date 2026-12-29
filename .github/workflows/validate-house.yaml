@@ -1,0 +1,41 @@
+name: Home Assistant validation
+
+"on":
+  pull_request:
+    branches:
+      - ha-config-house
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate house configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test shutter behavior
+        run: |
+          python3 -m venv "$RUNNER_TEMP/house-venv"
+          "$RUNNER_TEMP/house-venv/bin/python" -m pip install PyYAML==6.0.5 Jinja2==3.1.6
+          "$RUNNER_TEMP/house-venv/bin/python" tests/check_shading.py
+
+      - name: Check configuration with Home Assistant Core
+        run: |
+          config="$RUNNER_TEMP/house-config"
+          mkdir -p "$config"
+          git archive HEAD | tar -xf - -C "$config"
+          mkdir -p "$config/themes"
+          cat > "$config/secrets.yaml" <<'YAML'
+          house_latitude: 50
+          house_longitude: 14
+          house_elevation: 200
+          YAML
+          docker run --rm --entrypoint python \
+            --volume "$config:/config" \
+            ghcr.io/home-assistant/home-assistant:2026.10.1 \
+            -m homeassistant --script check_config --config /config

@@ -18,6 +18,7 @@ files again from another configuration section.
 | `lighting_living_room.yaml` | Front/rear Hue groups; three detached switches, top Rear / bottom Front |
 | `lighting_profiles.yaml` | Day/evening Hue profiles and per-zone manual override |
 | `shading_v1.yaml` | Disabled-by-default sunset, night-window and morning shutter logic |
+| `shading_reliability.yaml` | Stop at the travel limits and record Zigbee pairing events for the five roller shutters |
 | `garage.yaml` | Garage cover and position feedback |
 | `goe_charger.yaml` | Charger/controller customizations and energy dashboard sensors |
 | `ev_dynamic_load_balancing.yaml` | Existing EV load-balancing configuration |
@@ -77,5 +78,8 @@ This split changes organization only, not thresholds, triggers or actions.
 Future shading packages should follow the same pattern; shading is currently a
 design in the repository's `design/` directory and is not loaded by HA.
 
-From the repository root, run `python tests/run.py` to execute the heating tests
-and validate the complete house configuration in isolated HA containers.
+The Home Assistant validation workflow runs on PRs to `ha-config-house`. It runs
+the shutter tests and checks the full house configuration in an isolated Home
+Assistant Core container with fixture values. To run the shutter tests locally,
+install PyYAML and Jinja2 and run `python tests/check_shading.py` from the root of
+this branch.

@@ -1,0 +1,135 @@
+automation:
+  - id: shading_stop_at_end
+    alias: Shading - stop at end of travel
+    description: Clear the MINI-ZBRBS movement state after a stable end position.
+    mode: parallel
+    max: 5
+    triggers:
+      # Some reports briefly show the target end position before movement starts.
+      - trigger: template
+        id: bedroom
+        for: &shutter_stop_delay
+          seconds: 10
+        value_template: >-
+          {% from 'shading.jinja' import shutter_end_stop_needed %}
+          {{ shutter_end_stop_needed('bedroom') }}
+      - trigger: template
+        id: kids_room
+        for: *shutter_stop_delay
+        value_template: >-
+          {% from 'shading.jinja' import shutter_end_stop_needed %}
+          {{ shutter_end_stop_needed('kids_room') }}
+      - trigger: template
+        id: kitchen
+        for: *shutter_stop_delay
+        value_template: >-
+          {% from 'shading.jinja' import shutter_end_stop_needed %}
+          {{ shutter_end_stop_needed('kitchen') }}
+      - trigger: template
+        id: living_room
+        for: *shutter_stop_delay
+        value_template: >-
+          {% from 'shading.jinja' import shutter_end_stop_needed %}
+          {{ shutter_end_stop_needed('living_room') }}
+      - trigger: template
+        id: workshop
+        for: *shutter_stop_delay
+        value_template: >-
+          {% from 'shading.jinja' import shutter_end_stop_needed %}
+          {{ shutter_end_stop_needed('workshop') }}
+    conditions:
+      - condition: template
+        value_template: >-
+          {% from 'shading.jinja' import shutter_end_stop_needed %}
+          {{ trigger is defined and trigger.id is defined
+             and shutter_end_stop_needed(trigger.id) | bool }}
+      # The original UI pilot can remain enabled after Git Pull.
+      - condition: template
+        value_template: >-
+          {{ trigger.id != 'workshop'
+             or not is_state('automation.dilnicka_stop_po_dojezdu_rolety', 'on') }}
+    actions:
+      - action: cover.stop_cover
+        target:
+          entity_id: "cover.{{ trigger.id }}_roller_shutter"
+
+  - id: shading_record_zigbee_pairing
+    alias: Shading - record Zigbee pairing events
+    mode: queued
+    triggers:
+      - trigger: mqtt
+        topic: zigbee2mqtt/bridge/event
+    variables:
+      shutter_entities:
+        "0x04e3e5fffea33313": cover.bedroom_roller_shutter
+        "0x180df9fffe85feb7": cover.kids_room_roller_shutter
+        "0x20a716fffe41b6fb": cover.kitchen_roller_shutter
+        "0x20a716fffe41d34e": cover.living_room_roller_shutter
+        "0x20a716fffe3ffa73": cover.workshop_roller_shutter
+      packet: >-
+        {{ trigger.payload_json
+           if trigger is defined and trigger.payload_json is mapping else {} }}
+      details: "{{ packet.data if packet.data is mapping else {} }}"
+      ieee: "{{ details.get('ieee_address', '') | string | lower }}"
+      event_type: "{{ packet.get('type', '') }}"
+      interview_status: "{{ details.get('status', '') }}"
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ ieee in shutter_entities and
+             (event_type in ['device_leave', 'device_joined'] or
+              (event_type == 'device_interview' and interview_status in ['failed', 'successful'])) }}
+    actions:
+      - variables:
+          kind: "{{ interview_status if event_type == 'device_interview' else event_type }}"
+          at: "{{ now().isoformat() }}"
+          device_name: >-
+            {% set reported = (details.get('friendly_name') or '') | trim %}
+            {% set cover = shutter_entities[ieee] %}
+            {{ reported if reported and reported | lower != ieee else
+               state_attr(cover, 'friendly_name') or
+               cover.split('.')[1] | replace('_', ' ') | title }}
+          message: >-
+            {{ {'device_leave': 'left the network',
+                'device_joined': 'joined the network',
+                'failed': 'device interview failed',
+                'successful': 'device interview completed'}[kind] }}
+      - event: shading_zigbee_pairing
+        event_data:
+          at: "{{ at }}"
+          ieee: "{{ ieee }}"
+          device_name: "{{ device_name }}"
+          kind: "{{ kind }}"
+          message: "{{ message }}"
+      - choose:
+          - conditions: >-
+              {{ kind == 'failed' or
+                 (kind == 'device_leave' and
+                  not is_state('automation.rolety_zaznam_odchodu_ze_zigbee', 'on')) }}
+            sequence:
+              - action: persistent_notification.create
+                data:
+                  title: "{{ device_name }}: {{ message }}"
+                  message: |-
+                    {{ as_timestamp(at) | timestamp_custom('%d.%m.%Y %H:%M:%S') }}
+
+                    IEEE address: `{{ ieee }}`
+                  notification_id: "zigbee_shutter_leave_{{ ieee }}"
+          - conditions: "{{ kind == 'successful' }}"
+            sequence:
+              - action: persistent_notification.dismiss
+                data:
+                  notification_id: "zigbee_shutter_leave_{{ ieee }}"
+
+template:
+  - triggers:
+      - trigger: event
+        event_type: shading_zigbee_pairing
+    sensor:
+      - name: "Shutter Zigbee events"
+        default_entity_id: sensor.shading_zigbee_events
+        unique_id: shading_zigbee_events
+        icon: mdi:lan-disconnect
+        state: "{{ trigger.event.data.kind }}"
+        attributes:
+          events: "{{ ([dict(trigger.event.data)] + (this.attributes.get('events') or []))[:50] }}"
